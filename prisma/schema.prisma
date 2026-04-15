@@ -1,0 +1,79 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String       @id @default(cuid())
+  email       String       @unique
+  name        String
+  password    String
+  createdAt   DateTime     @default(now())
+  profile     Profile?
+  sessions    Session[]
+  commitments Commitment[]
+}
+
+model Profile {
+  id                      String  @id @default(cuid())
+  userId                  String  @unique
+  user                    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  primaryGoal             String
+  currentChallenge        String
+  domainStage             String
+  communicationPreference String
+  onboardingCompleted     Boolean @default(false)
+}
+
+model Mentor {
+  id            String       @id @default(cuid())
+  slug          String       @unique
+  name          String
+  title         String
+  expertiseTags String[]
+  shortBio      String
+  accentColor   String
+  systemPrompt  String       @db.Text
+  sessions      Session[]
+  commitments   Commitment[]
+}
+
+model Session {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mentorId    String
+  mentor      Mentor       @relation(fields: [mentorId], references: [id])
+  title       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  messages    Message[]
+  commitments Commitment[]
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model Commitment {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId   String
+  session     Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  mentorId    String
+  mentor      Mentor   @relation(fields: [mentorId], references: [id])
+  description String
+  completed   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
